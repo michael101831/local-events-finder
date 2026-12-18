@@ -11,7 +11,7 @@
     "deploy": "node scripts/sync-function-env.mjs && npm run build && node scripts/deploy.mjs"
   },
   "dependencies": {
-    "firebase": "^13.2.0",
+    "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
