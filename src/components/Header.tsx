@@ -73,7 +73,7 @@ export function Header({
           </h1>
           <p className="mt-1 pl-8 text-sm text-ink/65">Find Events Near You</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
           <AccountButton open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} />
           <button
             type="button"

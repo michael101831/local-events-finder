@@ -271,11 +271,11 @@ export default function App() {
         <>
           <button
             type="button"
-            className="fixed inset-0 z-30 bg-scrim/50"
+            className="fixed inset-0 z-[55] bg-scrim/50"
             aria-label="Close event details"
             onClick={closeDetail}
           />
-          <div className="detail-in fixed inset-x-0 bottom-0 z-40 overflow-hidden rounded-t-3xl shadow-[0_-12px_40px_rgb(0_0_0_/_35%)]">
+          <div className="detail-in fixed inset-x-0 bottom-0 z-[60] overflow-hidden rounded-t-3xl shadow-[0_-12px_40px_rgb(0_0_0_/_35%)]">
             <EventDetail
               event={selected}
               saved={savedIds.has(selected.id)}

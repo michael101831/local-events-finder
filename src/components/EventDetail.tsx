@@ -46,7 +46,7 @@ export function EventDetail({ event, saved, onToggleSave, onClose }: Props) {
           <span className="font-display text-3xl text-paper">{event.category}</span>
         </div>
       )}
-      <div className="flex flex-col gap-3 px-5 py-5">
+      <div className="flex flex-col gap-3 px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <p className="text-xs font-semibold tracking-[0.14em] text-ink/60 uppercase">{event.category}</p>
         <h3 className="font-display text-3xl leading-tight text-balance">{event.name}</h3>
         <p className="text-base text-ink/80">{formatWhen(event.localDate, event.localTime)}</p>

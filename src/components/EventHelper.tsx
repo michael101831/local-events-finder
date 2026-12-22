@@ -76,7 +76,7 @@ export function EventHelper({ place, scope, filters, events }: Props) {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-end gap-3 p-3 sm:p-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
       {open ? (
         <section
           id={panelId}

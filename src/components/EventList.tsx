@@ -102,7 +102,7 @@ export function EventList({
         <h2 className="font-display text-2xl">{title}</h2>
         <p className="text-sm text-ink/60">{countLabel}</p>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 md:pb-6">
         {kind === 'loading' ? (
           <div className="mt-4 flex flex-col gap-3" aria-busy="true">
             <p className="sr-only">Loading events</p>

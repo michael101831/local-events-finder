@@ -82,6 +82,12 @@ body {
   font-size: 11px !important;
 }
 
+@media (max-width: 767px) {
+  .leaflet-bottom {
+    bottom: 4.75rem;
+  }
+}
+
 .detail-in {
   animation: detail-in 180ms ease-out;
 }
