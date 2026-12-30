@@ -47,7 +47,10 @@ export function FilterBar({
   }, [open])
 
   return (
-    <div ref={rootRef} className="relative z-20 border-b border-ink/10 px-4 py-3">
+    <div
+      ref={rootRef}
+      className="relative z-20 col-start-1 row-start-2 border-b border-ink/10 px-4 py-3 md:border-r md:border-ink/10"
+    >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <button
           type="button"

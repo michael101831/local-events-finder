@@ -170,16 +170,16 @@ export default function App() {
 
   const listClass =
     mobileView === 'map'
-      ? 'relative z-10 hidden min-h-0 md:flex md:w-[420px] md:shrink-0 md:flex-col md:border-r md:border-ink/10'
-      : 'relative z-10 flex min-h-0 w-full flex-col md:w-[420px] md:shrink-0 md:border-r md:border-ink/10'
+      ? 'relative z-10 col-start-1 row-start-3 hidden min-h-0 md:flex md:flex-col md:border-r md:border-ink/10'
+      : 'relative z-10 col-start-1 row-start-3 flex min-h-0 w-full flex-col md:border-r md:border-ink/10'
 
   const mapClass =
     mobileView === 'list'
-      ? 'relative isolate z-0 hidden h-full min-h-0 w-full min-w-0 flex-1 md:block'
-      : 'relative isolate z-0 h-full min-h-0 w-full min-w-0 flex-1'
+      ? 'relative isolate z-0 col-start-1 row-start-3 hidden h-full min-h-0 w-full min-w-0 md:col-start-2 md:row-span-2 md:row-start-2 md:block'
+      : 'relative isolate z-0 col-start-1 row-start-3 h-full min-h-0 w-full min-w-0 md:col-start-2 md:row-span-2 md:row-start-2'
 
   return (
-    <div className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-paper font-sans text-ink antialiased">
+    <div className="grid h-dvh w-full min-w-0 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden bg-paper font-sans text-ink antialiased md:grid-cols-[420px_minmax(0,1fr)]">
       <Header
         keyword={keyword}
         onKeyword={setKeyword}
@@ -214,53 +214,51 @@ export default function App() {
         onCategory={setCategory}
         onRadius={setRadius}
       />
-      <div className="flex min-h-0 w-full min-w-0 flex-1">
-        <section className={listClass} aria-label="Events">
-          <EventList
-            kind={kind}
-            message={
-              kind === 'need-location'
-                ? locationMessage(geo.status)
-                : kind === 'empty-saved'
-                  ? account.user
-                    ? 'Heart an event and it stays on your account.'
-                    : 'Heart an event on this device, or create an account to keep bookmarks with you.'
-                  : (error?.message ?? '')
-            }
-            title={showSaved ? 'Saved' : 'Nearby'}
-            countLabel={countLabel}
-            events={visible}
-            selectedId={selected?.id ?? null}
-            savedIds={savedIds}
-            onSelect={selectEvent}
-            onToggleSave={favorites.toggle}
-            hasMore={!showSaved && hasMore}
-            loadingMore={loadingMore}
-            moreError={kind === 'ready' && error ? error.message : null}
-            onLoadMore={loadMore}
-            onRetry={retry}
-          />
-          {selected && isDesktop ? (
-            <div className="detail-in absolute inset-0 z-10">
-              <EventDetail
-                event={selected}
-                saved={savedIds.has(selected.id)}
-                onToggleSave={favorites.toggle}
-                onClose={closeDetail}
-              />
-            </div>
-          ) : null}
-        </section>
-        <section className={mapClass} role="region" aria-label="Map">
-          <EventMap
-            events={visible}
-            selectedId={selected?.id ?? null}
-            onSelect={selectFromMap}
-            userCoords={cityQuery ? null : geo.coords}
-            active={isDesktop || mobileView === 'map'}
-          />
-        </section>
-      </div>
+      <section className={listClass} aria-label="Events">
+        <EventList
+          kind={kind}
+          message={
+            kind === 'need-location'
+              ? locationMessage(geo.status)
+              : kind === 'empty-saved'
+                ? account.user
+                  ? 'Heart an event and it stays on your account.'
+                  : 'Heart an event on this device, or create an account to keep bookmarks with you.'
+                : (error?.message ?? '')
+          }
+          title={showSaved ? 'Saved' : 'Nearby'}
+          countLabel={countLabel}
+          events={visible}
+          selectedId={selected?.id ?? null}
+          savedIds={savedIds}
+          onSelect={selectEvent}
+          onToggleSave={favorites.toggle}
+          hasMore={!showSaved && hasMore}
+          loadingMore={loadingMore}
+          moreError={kind === 'ready' && error ? error.message : null}
+          onLoadMore={loadMore}
+          onRetry={retry}
+        />
+        {selected && isDesktop ? (
+          <div className="detail-in absolute inset-0 z-10">
+            <EventDetail
+              event={selected}
+              saved={savedIds.has(selected.id)}
+              onToggleSave={favorites.toggle}
+              onClose={closeDetail}
+            />
+          </div>
+        ) : null}
+      </section>
+      <section className={mapClass} role="region" aria-label="Map">
+        <EventMap
+          events={visible}
+          selectedId={selected?.id ?? null}
+          onSelect={selectFromMap}
+          userCoords={cityQuery ? null : geo.coords}
+          active={isDesktop || mobileView === 'map'}
+        />
+      </section>
       <EventHelper
         place={locationLabel}
         scope={showSaved ? 'saved' : 'nearby'}

@@ -58,9 +58,9 @@ export function Header({
   }
 
   return (
-    <header className="min-w-0 border-b border-ink/10 bg-paper/95 backdrop-blur">
+    <header className="col-span-full row-start-1 min-w-0 border-b border-ink/10 bg-paper/95 backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-        <div className="min-w-0">
+        <div className="min-w-0 shrink-0">
           <h1 className="flex min-w-0 items-center font-display text-2xl leading-none font-semibold tracking-tight sm:text-[1.7rem]">
             <svg className="mr-2 h-6 w-6 shrink-0 text-amber" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -73,7 +73,16 @@ export function Header({
           </h1>
           <p className="mt-1 pl-8 text-sm text-ink/65">Find Events Near You</p>
         </div>
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+        <input
+          className={`${field} order-last w-full min-[900px]:order-none min-[900px]:w-auto min-[900px]:min-w-0 min-[900px]:flex-1`}
+          type="search"
+          value={keyword}
+          onChange={(event) => onKeyword(event.target.value)}
+          placeholder="Search artists, teams, venues"
+          aria-label="Search events"
+          autoComplete="off"
+        />
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 min-[900px]:ml-0">
           <AccountButton open={accountOpen} onToggle={() => setAccountOpen((value) => !value)} />
           <button
             type="button"
@@ -129,17 +138,6 @@ export function Header({
             {bookmarkError}
           </p>
         ) : null}
-      </div>
-      <div className="px-4 pb-3">
-        <input
-          className={`${field} w-full`}
-          type="search"
-          value={keyword}
-          onChange={(event) => onKeyword(event.target.value)}
-          placeholder="Search artists, teams, venues"
-          aria-label="Search events"
-          autoComplete="off"
-        />
       </div>
       <div className="flex flex-col gap-2 px-4 pb-3 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
