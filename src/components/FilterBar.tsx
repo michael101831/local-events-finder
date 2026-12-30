@@ -10,6 +10,7 @@ type Props = {
   onPreset: (value: DatePreset) => void
   onCategory: (value: Category | 'all') => void
   onRadius: (value: Radius) => void
+  floating?: boolean
 }
 
 export function FilterBar({
@@ -20,6 +21,7 @@ export function FilterBar({
   onPreset,
   onCategory,
   onRadius,
+  floating = false,
 }: Props) {
   const panelId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -49,7 +51,11 @@ export function FilterBar({
   return (
     <div
       ref={rootRef}
-      className="relative z-20 col-start-1 row-start-2 border-b border-ink/10 px-4 py-3 md:border-r md:border-ink/10"
+      className={
+        floating
+          ? 'relative z-40 rounded-full border border-ink/10 bg-card/95 px-3 py-2 shadow-[0_10px_30px_rgb(0_0_0_/_18%)] backdrop-blur'
+          : 'relative z-20 border-b border-ink/10 bg-paper/95 px-4 py-3 backdrop-blur'
+      }
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <button
@@ -68,7 +74,11 @@ export function FilterBar({
           id={panelId}
           role="dialog"
           aria-label="Filters"
-          className="absolute top-full right-4 left-4 z-30 mt-2 flex max-h-[min(24rem,calc(100dvh-8rem))] flex-col gap-4 overflow-y-auto rounded-3xl border border-ink/10 bg-card px-4 py-4 shadow-[0_16px_50px_rgb(0_0_0_/_28%)]"
+          className={
+            floating
+              ? 'absolute top-full left-0 z-40 mt-2 flex w-[min(22rem,calc(100vw-1.5rem))] max-h-[min(24rem,calc(100dvh-8rem))] flex-col gap-4 overflow-y-auto rounded-3xl border border-ink/10 bg-card px-4 py-4 shadow-[0_16px_50px_rgb(0_0_0_/_28%)]'
+              : 'absolute top-full right-4 left-4 z-30 mt-2 flex max-h-[min(24rem,calc(100dvh-8rem))] flex-col gap-4 overflow-y-auto rounded-3xl border border-ink/10 bg-card px-4 py-4 shadow-[0_16px_50px_rgb(0_0_0_/_28%)]'
+          }
         >
           <div role="group" aria-label="Date" className="flex flex-wrap gap-2">
             {DATE_PRESETS.map((item) => (
@@ -117,7 +127,9 @@ export function FilterBar({
                 {miles} mi
               </button>
             ))}
-            {radiusEnabled ? null : <p className="basis-full text-sm text-ink/65">Radius is used with your location.</p>}
+            {radiusEnabled ? null : (
+              <p className="basis-full text-sm text-ink/65">Radius is used with your location or a map click.</p>
+            )}
           </div>
         </div>
       ) : null}

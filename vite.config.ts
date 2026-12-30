@@ -9,6 +9,7 @@ import { completeAsk, parseAskRequest } from './functions/src/ask.ts'
 import { DAILY_ASK_CAP, MINUTE_ASK_CAP, takeMinuteSlot, utcDay } from './functions/src/limits.ts'
 import { searchPublicEvents } from './functions/src/catalog.ts'
 import { sanitizeParams } from './functions/src/query.ts'
+import { sanitizeSuggestKeyword, suggestPublic } from './functions/src/suggest.ts'
 
 function valueFromEnvFile(text: string, wanted: string): string | undefined {
   for (const line of text.split('\n')) {
@@ -53,6 +54,9 @@ function ticketmasterProxy(): Plugin {
   const events: Connect.NextHandleFunction = (req, res, next) => {
     void handleEvents(req, res, next)
   }
+  const suggest: Connect.NextHandleFunction = (req, res, next) => {
+    void handleSuggest(req, res, next)
+  }
   const ask: Connect.NextHandleFunction = (req, res, next) => {
     void handleAsk(req, res, next)
   }
@@ -61,11 +65,13 @@ function ticketmasterProxy(): Plugin {
     name: 'ticketmaster-proxy',
     configureServer(server) {
       server.middlewares.use('/api/events', events)
+      server.middlewares.use('/api/suggest', suggest)
       server.middlewares.use('/api/ask', ask)
       server.middlewares.use('/api/bookmarks', bookmarkForward)
     },
     configurePreviewServer(server) {
       server.middlewares.use('/api/events', events)
+      server.middlewares.use('/api/suggest', suggest)
       server.middlewares.use('/api/ask', ask)
       server.middlewares.use('/api/bookmarks', bookmarkForward)
     },
@@ -86,6 +92,23 @@ async function handleEvents(
   const query = raw.includes('?') ? raw.slice(raw.indexOf('?') + 1) : ''
   const params = sanitizeParams(new URLSearchParams(query))
   const result = await searchPublicEvents(params, readEnv('TICKETMASTER_API_KEY') ?? '')
+  sendJson(res, result.status, result.body)
+}
+
+async function handleSuggest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  next: Connect.NextFunction,
+) {
+  if (req.method !== 'GET') {
+    next()
+    return
+  }
+
+  const raw = req.url ?? ''
+  const query = raw.includes('?') ? raw.slice(raw.indexOf('?') + 1) : ''
+  const keyword = sanitizeSuggestKeyword(new URLSearchParams(query).get('keyword'))
+  const result = await suggestPublic(keyword, readEnv('TICKETMASTER_API_KEY') ?? '')
   sendJson(res, result.status, result.body)
 }
 

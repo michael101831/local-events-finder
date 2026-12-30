@@ -1,14 +1,17 @@
 import { useEffect } from 'react'
 import { divIcon, type Map as LeafletMap } from 'leaflet'
-import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import type { Coords, EventItem } from '../types.ts'
 
 type Props = {
   events: EventItem[]
   selectedId: string | null
   onSelect: (id: string) => void
+  onMapClick: (coords: Coords) => void
   userCoords: Coords | null
+  searching: boolean
   active: boolean
+  leftInset: number
 }
 
 function pointsOf(events: EventItem[]): [number, number][] {
@@ -27,6 +30,24 @@ function pinIcon(selected: boolean) {
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
+}
+
+function originIcon(searching: boolean) {
+  return divIcon({
+    className: 'localfind-pin',
+    html: `<span class="pin pin-origin${searching ? ' pin-origin-searching' : ''}"></span>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+  })
+}
+
+function MapClick({ onMapClick }: { onMapClick: (coords: Coords) => void }) {
+  useMapEvents({
+    click(event) {
+      onMapClick({ lat: event.latlng.lat, lng: event.latlng.lng })
+    },
+  })
+  return null
 }
 
 function MapResizer({ active }: { active: boolean }) {
@@ -59,6 +80,7 @@ function MapView({
   selectedLng,
   userCoords,
   active,
+  leftInset,
 }: {
   events: EventItem[]
   selectedId: string | null
@@ -66,6 +88,7 @@ function MapView({
   selectedLng: number | null
   userCoords: Coords | null
   active: boolean
+  leftInset: number
 }) {
   const map = useMap()
   const boundsKey = events.map((event) => `${event.id}:${event.lat}:${event.lng}`).join('|')
@@ -74,38 +97,59 @@ function MapView({
     if (!active || selectedLat == null || selectedLng == null) return
     const id = window.setTimeout(() => {
       map.invalidateSize()
-      map.flyTo([selectedLat, selectedLng], Math.max(map.getZoom(), 13), { duration: 0.45 })
+      map.flyTo(offsetLatLng(map, selectedLat, selectedLng, leftInset), Math.max(map.getZoom(), 13), {
+        duration: 0.45,
+      })
     }, 60)
     return () => window.clearTimeout(id)
-  }, [active, selectedLat, selectedLng, map])
+  }, [active, selectedLat, selectedLng, leftInset, map])
 
   useEffect(() => {
     if (!active || selectedId) return
     const id = window.setTimeout(() => {
       map.invalidateSize()
-      fitEvents(map, events, userCoords)
+      fitEvents(map, events, userCoords, leftInset)
     }, 60)
     return () => window.clearTimeout(id)
-  }, [active, selectedId, boundsKey, events, userCoords, map])
+  }, [active, selectedId, boundsKey, events, userCoords, leftInset, map])
 
   return null
 }
 
-function fitEvents(map: LeafletMap, events: EventItem[], userCoords: Coords | null) {
+function offsetLatLng(map: LeafletMap, lat: number, lng: number, leftInset: number): [number, number] {
+  if (leftInset <= 0) return [lat, lng]
+  const point = map.latLngToContainerPoint([lat, lng])
+  point.x -= leftInset / 2
+  const next = map.containerPointToLatLng(point)
+  return [next.lat, next.lng]
+}
+
+function fitEvents(map: LeafletMap, events: EventItem[], userCoords: Coords | null, leftInset: number) {
   const points = pointsOf(events)
+  const paddingTopLeft: [number, number] = [36 + leftInset, 36]
+  const paddingBottomRight: [number, number] = [36, 36]
   if (points.length === 1) {
     const [lat, lng] = points[0]
-    map.setView([lat, lng], 12)
+    map.setView(offsetLatLng(map, lat, lng, leftInset), 12)
     return
   }
   if (points.length > 1) {
-    map.fitBounds(points, { padding: [36, 36], maxZoom: 13 })
+    map.fitBounds(points, { paddingTopLeft, paddingBottomRight, maxZoom: 13 })
     return
   }
-  if (userCoords) map.setView([userCoords.lat, userCoords.lng], 11)
+  if (userCoords) map.setView(offsetLatLng(map, userCoords.lat, userCoords.lng, leftInset), 11)
 }
 
-export function EventMap({ events, selectedId, onSelect, userCoords, active }: Props) {
+export function EventMap({
+  events,
+  selectedId,
+  onSelect,
+  onMapClick,
+  userCoords,
+  searching,
+  active,
+  leftInset,
+}: Props) {
   const points = pointsOf(events)
   const selected = events.find((event) => event.id === selectedId)
   const center: [number, number] = userCoords ? [userCoords.lat, userCoords.lng] : [39.8, -98.6]
@@ -119,13 +163,16 @@ export function EventMap({ events, selectedId, onSelect, userCoords, active }: P
         zoom={userCoords ? 11 : 4}
         className="h-full w-full"
         scrollWheelZoom
+        zoomControl={false}
         aria-label="Map of events"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <ZoomControl position="topright" />
         <MapResizer active={active} />
+        <MapClick onMapClick={onMapClick} />
         <MapView
           events={events}
           selectedId={selectedId}
@@ -133,7 +180,18 @@ export function EventMap({ events, selectedId, onSelect, userCoords, active }: P
           selectedLng={selected?.lng ?? null}
           userCoords={userCoords}
           active={active}
+          leftInset={leftInset}
         />
+        {userCoords ? (
+          <Marker
+            key={searching ? 'origin-searching' : 'origin'}
+            position={[userCoords.lat, userCoords.lng]}
+            icon={originIcon(searching)}
+            title={searching ? 'Searching this area' : 'Search area'}
+            interactive={false}
+            zIndexOffset={400}
+          />
+        ) : null}
         {events.map((event) =>
           event.lat != null && event.lng != null ? (
             <Marker
@@ -142,6 +200,7 @@ export function EventMap({ events, selectedId, onSelect, userCoords, active }: P
               icon={pinIcon(event.id === selectedId)}
               title={event.name}
               zIndexOffset={event.id === selectedId ? 500 : 0}
+              bubblingMouseEvents={false}
               eventHandlers={{ click: () => onSelect(event.id) }}
             />
           ) : null,

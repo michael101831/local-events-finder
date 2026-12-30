@@ -50,7 +50,7 @@ const copy: Record<Exclude<ListKind, 'loading' | 'ready'>, { title: string; body
   },
   'need-location': {
     title: 'Where should we look?',
-    body: 'Allow location, or search a city like Austin, TX.',
+    body: 'Allow location, search a city like Austin, TX, or click the map.',
   },
   'missing-key': {
     title: 'Add your Ticketmaster key',
@@ -98,7 +98,7 @@ export function EventList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
+      <div className="flex items-baseline gap-3 px-4 pt-4">
         <h2 className="font-display text-2xl">{title}</h2>
         <p className="text-sm text-ink/60">{countLabel}</p>
       </div>

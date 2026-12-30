@@ -22,7 +22,7 @@ function locationMessage(status: GeoStatus): string {
     return 'Location is blocked. Search a city like Austin, TX.'
   }
   if (status === 'error') return 'Location timed out. Search a city like Austin, TX.'
-  return 'Allow location, or search a city like Austin, TX.'
+  return 'Allow location, search a city like Austin, TX, or click the map.'
 }
 
 export default function App() {
@@ -34,12 +34,14 @@ export default function App() {
   const [keyword, setKeyword] = useState('')
   const debouncedKeyword = useDebounced(keyword, 300)
   const [cityQuery, setCityQuery] = useState<string | null>(null)
+  const [mapPoint, setMapPoint] = useState<{ lat: number; lng: number } | null>(null)
   const [preset, setPreset] = useState<DatePreset>('7days')
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [radius, setRadius] = useState<Radius>(25)
   const [showSaved, setShowSaved] = useState(false)
   const [selection, setSelection] = useState<{ id: string; key: string } | null>(null)
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list')
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   const query = useMemo<EventQuery | null>(() => {
     if (showSaved) return null
@@ -59,14 +61,15 @@ export default function App() {
       if (!place.city) return null
       return { ...shared, city: place.city, stateCode: place.stateCode }
     }
-    if (!geo.coords) return null
+    const origin = mapPoint ?? geo.coords
+    if (!origin) return null
     return {
       ...shared,
-      latlong: `${geo.coords.lat},${geo.coords.lng}`,
+      latlong: `${origin.lat},${origin.lng}`,
       radius,
       unit: 'miles',
     }
-  }, [showSaved, cityQuery, geo.coords, preset, debouncedKeyword, category, radius])
+  }, [showSaved, cityQuery, mapPoint, geo.coords, preset, debouncedKeyword, category, radius])
 
   const selectionResetKey = showSaved
     ? `saved:${debouncedKeyword}:${preset}:${category}`
@@ -97,8 +100,8 @@ export default function App() {
       if (savedEvents.length === 0) return 'empty-filtered'
       return 'ready'
     }
-    if (!cityQuery && geo.status === 'locating' && !geo.coords) return 'locating'
-    if (!cityQuery && !geo.coords) return 'need-location'
+    if (!cityQuery && !mapPoint && geo.status === 'locating' && !geo.coords) return 'locating'
+    if (!cityQuery && !mapPoint && !geo.coords) return 'need-location'
     if (query && (status === 'loading' || status === 'idle')) return 'loading'
     if (status === 'error' && error?.code === 'missing_key') return 'missing-key'
     if (status === 'error' && events.length === 0) return 'error'
@@ -144,8 +147,38 @@ export default function App() {
     (id: string) => {
       setSelection({ id, key: selectionResetKey })
       setMobileView('map')
+      setSidebarOpen(true)
     },
     [selectionResetKey],
+  )
+
+  const closeSidebar = useCallback(() => {
+    setSelection(null)
+    setSidebarOpen(false)
+  }, [])
+
+  const openSidebar = useCallback(() => {
+    setSidebarOpen(true)
+    setMobileView('list')
+  }, [])
+
+  const toggleSidebar = useCallback(() => {
+    if (sidebarOpen) closeSidebar()
+    else openSidebar()
+  }, [closeSidebar, openSidebar, sidebarOpen])
+
+  const searchMapArea = useCallback(
+    (coords: { lat: number; lng: number }) => {
+      setShowSaved(false)
+      setCityQuery(null)
+      setMapPoint({
+        lat: Number(coords.lat.toFixed(5)),
+        lng: Number(coords.lng.toFixed(5)),
+      })
+      setSelection(null)
+      if (isDesktop) setSidebarOpen(true)
+    },
+    [isDesktop],
   )
 
   if (selection && selection.key !== selectionResetKey) {
@@ -162,24 +195,32 @@ export default function App() {
 
   const locationLabel = cityQuery
     ? cityQuery
-    : geo.coords
-      ? 'Near you'
-      : geo.status === 'locating'
-        ? 'Locating…'
-        : 'Choose a place'
+    : mapPoint
+      ? 'This area'
+      : geo.coords
+        ? 'Near you'
+        : geo.status === 'locating'
+          ? 'Locating…'
+          : 'Choose a place'
 
-  const listClass =
-    mobileView === 'map'
-      ? 'relative z-10 col-start-1 row-start-3 hidden min-h-0 md:flex md:flex-col md:border-r md:border-ink/10'
-      : 'relative z-10 col-start-1 row-start-3 flex min-h-0 w-full flex-col md:border-r md:border-ink/10'
+  const desktopSidebarOpen = isDesktop && sidebarOpen
+  const mapLeftInset = desktopSidebarOpen ? 420 : 0
+
+  const listClass = isDesktop
+    ? sidebarOpen
+      ? 'relative z-10 flex min-h-0 flex-1 flex-col border-r border-ink/10 bg-paper'
+      : 'hidden'
+    : mobileView === 'map'
+      ? 'hidden'
+      : 'relative z-10 flex min-h-0 flex-col'
 
   const mapClass =
-    mobileView === 'list'
-      ? 'relative isolate z-0 col-start-1 row-start-3 hidden h-full min-h-0 w-full min-w-0 md:col-start-2 md:row-span-2 md:row-start-2 md:block'
-      : 'relative isolate z-0 col-start-1 row-start-3 h-full min-h-0 w-full min-w-0 md:col-start-2 md:row-span-2 md:row-start-2'
+    !isDesktop && mobileView === 'list'
+      ? 'absolute inset-0 z-0 hidden'
+      : 'absolute inset-0 z-0'
 
   return (
-    <div className="grid h-dvh w-full min-w-0 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden bg-paper font-sans text-ink antialiased md:grid-cols-[420px_minmax(0,1fr)]">
+    <div className="grid h-dvh w-full min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-paper font-sans text-ink antialiased">
       <Header
         keyword={keyword}
         onKeyword={setKeyword}
@@ -187,12 +228,19 @@ export default function App() {
         locating={geo.status === 'locating'}
         onUseLocation={() => {
           setCityQuery(null)
+          setMapPoint(null)
           geo.request()
         }}
-        onCitySearch={setCityQuery}
+        onCitySearch={(city) => {
+          setMapPoint(null)
+          setCityQuery(city)
+        }}
         savedCount={favorites.items.length}
         showSaved={showSaved}
-        onToggleSaved={() => setShowSaved((value) => !value)}
+        onToggleSaved={() => {
+          setShowSaved((value) => !value)
+          openSidebar()
+        }}
         mobileView={mobileView}
         onMobileView={setMobileView}
         accountEmail={account.user?.email ?? null}
@@ -205,60 +253,108 @@ export default function App() {
         dark={theme.dark}
         onToggleDark={theme.toggle}
       />
-      <FilterBar
-        preset={preset}
-        category={category}
-        radius={radius}
-        radiusEnabled={!cityQuery}
-        onPreset={setPreset}
-        onCategory={setCategory}
-        onRadius={setRadius}
-      />
-      <section className={listClass} aria-label="Events">
-        <EventList
-          kind={kind}
-          message={
-            kind === 'need-location'
-              ? locationMessage(geo.status)
-              : kind === 'empty-saved'
-                ? account.user
-                  ? 'Heart an event and it stays on your account.'
-                  : 'Heart an event on this device, or create an account to keep bookmarks with you.'
-                : (error?.message ?? '')
+      <div className="relative grid min-h-0 grid-rows-[auto_minmax(0,1fr)] md:block">
+        {!isDesktop && mobileView === 'list' ? (
+          <FilterBar
+            preset={preset}
+            category={category}
+            radius={radius}
+            radiusEnabled={!cityQuery}
+            onPreset={setPreset}
+            onCategory={setCategory}
+            onRadius={setRadius}
+          />
+        ) : null}
+        <div
+          className={
+            isDesktop
+              ? sidebarOpen
+                ? 'absolute inset-y-0 left-0 z-20 flex w-[420px] flex-col bg-paper shadow-[8px_0_32px_rgb(0_0_0_/_18%)]'
+                : 'hidden'
+              : 'contents'
           }
-          title={showSaved ? 'Saved' : 'Nearby'}
-          countLabel={countLabel}
-          events={visible}
-          selectedId={selected?.id ?? null}
-          savedIds={savedIds}
-          onSelect={selectEvent}
-          onToggleSave={favorites.toggle}
-          hasMore={!showSaved && hasMore}
-          loadingMore={loadingMore}
-          moreError={kind === 'ready' && error ? error.message : null}
-          onLoadMore={loadMore}
-          onRetry={retry}
-        />
-        {selected && isDesktop ? (
-          <div className="detail-in absolute inset-0 z-10">
-            <EventDetail
-              event={selected}
-              saved={savedIds.has(selected.id)}
+        >
+          <section className={listClass} aria-label="Events">
+            <EventList
+              kind={kind}
+              message={
+                kind === 'need-location'
+                  ? locationMessage(geo.status)
+                  : kind === 'empty-saved'
+                    ? account.user
+                      ? 'Heart an event and it stays on your account.'
+                      : 'Heart an event on this device, or create an account to keep bookmarks with you.'
+                    : (error?.message ?? '')
+              }
+              title={showSaved ? 'Saved' : 'Nearby'}
+              countLabel={countLabel}
+              events={visible}
+              selectedId={selected?.id ?? null}
+              savedIds={savedIds}
+              onSelect={selectEvent}
               onToggleSave={favorites.toggle}
-              onClose={closeDetail}
+              hasMore={!showSaved && hasMore}
+              loadingMore={loadingMore}
+              moreError={kind === 'ready' && error ? error.message : null}
+              onLoadMore={loadMore}
+              onRetry={retry}
+            />
+            {selected && isDesktop ? (
+              <div className="detail-in absolute inset-0 z-10">
+                <EventDetail
+                  event={selected}
+                  saved={savedIds.has(selected.id)}
+                  onToggleSave={favorites.toggle}
+                  onClose={closeDetail}
+                />
+              </div>
+            ) : null}
+          </section>
+        </div>
+        <section className={mapClass} role="region" aria-label="Map">
+          <EventMap
+            events={visible}
+            selectedId={selected?.id ?? null}
+            onSelect={selectFromMap}
+            onMapClick={searchMapArea}
+            userCoords={cityQuery ? null : (mapPoint ?? geo.coords)}
+            searching={kind === 'loading' || kind === 'locating'}
+            active={isDesktop || mobileView === 'map'}
+            leftInset={mapLeftInset}
+          />
+        </section>
+        {isDesktop || mobileView === 'map' ? (
+          <div
+            className={`absolute top-3 z-40 transition-[left] duration-200 ${
+              desktopSidebarOpen ? 'left-[460px]' : isDesktop ? 'left-10' : 'left-3'
+            }`}
+          >
+            <FilterBar
+              preset={preset}
+              category={category}
+              radius={radius}
+              radiusEnabled={!cityQuery}
+              onPreset={setPreset}
+              onCategory={setCategory}
+              onRadius={setRadius}
+              floating
             />
           </div>
         ) : null}
-      </section>
-      <section className={mapClass} role="region" aria-label="Map">
-        <EventMap
-          events={visible}
-          selectedId={selected?.id ?? null}
-          onSelect={selectFromMap}
-          userCoords={cityQuery ? null : geo.coords}
-          active={isDesktop || mobileView === 'map'}
-        />
-      </section>
+        {isDesktop ? (
+          <button
+            type="button"
+            className={`absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center rounded-r-2xl border border-l-0 border-ink/15 bg-card px-1.5 py-3 text-xs font-medium text-ink shadow-[4px_0_16px_rgb(0_0_0_/_16%)] transition-[left] duration-200 ${
+              sidebarOpen ? 'left-[420px]' : 'left-0'
+            }`}
+            aria-label={sidebarOpen ? 'Close events sidebar' : 'Open events sidebar'}
+            aria-expanded={sidebarOpen}
+            onClick={toggleSidebar}
+          >
+            <span className="[writing-mode:vertical-rl] rotate-180 tracking-wide">Events</span>
+          </button>
+        ) : null}
+      </div>
       <EventHelper
         place={locationLabel}
         scope={showSaved ? 'saved' : 'nearby'}

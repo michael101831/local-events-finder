@@ -4,6 +4,7 @@ import { completeAsk, parseAskRequest } from './ask.js'
 import { listDaybookEvents, removeFeed, replaceFeed, uidForAccount, uidForRead } from './bookmarkFeed.js'
 import { searchPublicEvents } from './catalog.js'
 import { sanitizeParams } from './query.js'
+import { sanitizeSuggestKeyword, suggestPublic } from './suggest.js'
 import { askLimitMessage, bookmarkLimitMessage, reserveAsk, reserveBookmarks, reserveSearch, searchLimitMessage } from './usageGate.js'
 
 const ticketmasterApiKey = defineString('TICKETMASTER_API_KEY')
@@ -44,6 +45,29 @@ export const events = onRequest(
 
     const params = sanitizeParams(incomingParams(req.originalUrl || req.url))
     const result = await searchPublicEvents(params, ticketmasterApiKey.value())
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(result.status).json(result.body)
+  },
+)
+
+export const suggest = onRequest(
+  {
+    region: 'us-central1',
+    invoker: 'public',
+    cors: false,
+    timeoutSeconds: 10,
+    maxInstances: 1,
+    concurrency: 8,
+    memory: '256MiB',
+  },
+  async (req, res) => {
+    if (req.method !== 'GET') {
+      res.status(405).json({ error: 'method', message: 'Use GET.' })
+      return
+    }
+
+    const keyword = sanitizeSuggestKeyword(new URLSearchParams(incomingParams(req.originalUrl || req.url)).get('keyword'))
+    const result = await suggestPublic(keyword, ticketmasterApiKey.value())
     res.setHeader('Cache-Control', 'no-store')
     res.status(result.status).json(result.body)
   },

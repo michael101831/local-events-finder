@@ -31,16 +31,24 @@ export function AccountForm({ email, busy, error, onCreate, onSignIn, onSignOut 
   const [mode, setMode] = useState<'create' | 'sign-in'>('create')
   const [draftEmail, setDraftEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [confirmError, setConfirmError] = useState<string | null>(null)
   const [connection, setConnection] = useState<string | null>(null)
   const [connectionError, setConnectionError] = useState<string | null>(null)
   const [connectionBusy, setConnectionBusy] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (mode === 'create' && password !== confirmPassword) {
+      setConfirmError('Those passwords do not match.')
+      return
+    }
+    setConfirmError(null)
     const ok =
       mode === 'create' ? await onCreate(draftEmail, password) : await onSignIn(draftEmail, password)
     if (!ok) return
     setPassword('')
+    setConfirmPassword('')
   }
 
   return (
@@ -132,7 +140,10 @@ export function AccountForm({ email, busy, error, onCreate, onSignIn, onSignOut 
               className={`${field} flex-1`}
               type="password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value)
+                if (confirmError) setConfirmError(null)
+              }}
               placeholder="Password"
               aria-label="Password"
               autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
@@ -140,6 +151,27 @@ export function AccountForm({ email, busy, error, onCreate, onSignIn, onSignOut 
               required
             />
           </div>
+          {mode === 'create' ? (
+            <input
+              className={field}
+              type="password"
+              value={confirmPassword}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value)
+                if (confirmError) setConfirmError(null)
+              }}
+              placeholder="Confirm password"
+              aria-label="Confirm password"
+              autoComplete="new-password"
+              minLength={6}
+              required
+            />
+          ) : null}
+          {confirmError ? (
+            <p className="text-sm text-ink" role="alert">
+              {confirmError}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" className={chipOn} disabled={busy}>
               {busy ? 'Working…' : mode === 'create' ? 'Create account' : 'Sign in'}
@@ -147,7 +179,11 @@ export function AccountForm({ email, busy, error, onCreate, onSignIn, onSignOut 
             <button
               type="button"
               className={chip}
-              onClick={() => setMode((value) => (value === 'create' ? 'sign-in' : 'create'))}
+              onClick={() => {
+                setMode((value) => (value === 'create' ? 'sign-in' : 'create'))
+                setConfirmPassword('')
+                setConfirmError(null)
+              }}
             >
               {mode === 'create' ? 'I have an account' : 'Create an account'}
             </button>
